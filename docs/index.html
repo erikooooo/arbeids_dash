@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#183c35">
+    <meta name="description" content="Beregn estimert lønn fra vaktene dine.">
+    <title>Vaktlønn</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Vaktlønn, hjem">
+        <span class="brand-mark" aria-hidden="true">V</span>
+        <span>Vaktlønn</span>
+      </a>
+      <button id="install-button" class="button button-small button-quiet" type="button" hidden>Legg til på mobilen</button>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">LØNNSOVERSIKT</p>
+        <h1>Vaktene dine,<br><span>regnet sammen.</span></h1>
+        <p class="intro-copy">Last opp et bilde av vaktplanen. Kontroller vaktene som leses av, og få et anslag på lønnen.</p>
+      </section>
+
+      <section class="panel upload-panel" aria-labelledby="upload-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">1 · LEGG TIL VAKTER</p>
+            <h2 id="upload-heading">Fra skjermbilde</h2>
+          </div>
+          <span class="step-number">01</span>
+        </div>
+        <label class="upload-area" for="image-files">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <span class="upload-title">Velg bilder fra mobilen</span>
+          <span class="upload-hint">PNG, JPG eller WebP · Du kan velge flere</span>
+        </label>
+        <input id="image-files" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+        <p id="ocr-status" class="status-message" role="status" aria-live="polite">Bildene behandles i nettleseren og lagres ikke i GitHub.</p>
+        <details class="manual-entry">
+          <summary>Legg inn en vakt manuelt</summary>
+          <form id="manual-form" class="manual-form">
+            <label>Dato <input name="date" type="date" required></label>
+            <label>Fra <input name="start" type="time" required></label>
+            <label>Til <input name="end" type="time" required></label>
+            <label class="checkbox-label"><input name="overtime" type="checkbox"> Hele vakten er overtid</label>
+            <button class="button button-dark" type="submit">Legg til vakt</button>
+          </form>
+        </details>
+      </section>
+
+      <section class="panel shifts-panel" aria-labelledby="shifts-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">2 · KONTROLLER</p>
+            <h2 id="shifts-heading">Registrerte vakter</h2>
+          </div>
+          <span id="shift-count" class="count-pill">0 vakter</span>
+        </div>
+        <p class="section-copy">OCR kan lese feil. Sjekk dato og klokkeslett før du bruker beregningen.</p>
+        <div id="empty-shifts" class="empty-state">
+          <span aria-hidden="true">◷</span>
+          <p>Vaktene du legger til, vises her.</p>
+        </div>
+        <div id="shift-list" class="shift-list"></div>
+        <button id="clear-shifts" class="text-button" type="button" hidden>Slett alle vakter</button>
+      </section>
+
+      <section class="panel settings-panel" aria-labelledby="settings-heading">
+        <details>
+          <summary class="settings-summary">
+            <span>
+              <span class="eyebrow">TILPASS</span>
+              <span id="settings-heading" class="settings-title">Lønnsinnstillinger</span>
+            </span>
+            <span class="step-number" aria-hidden="true">+</span>
+          </summary>
+          <div class="settings-grid">
+            <label>Årslønn (kr)
+              <input data-setting="annualSalary" type="number" min="0" step="500" inputmode="decimal">
+            </label>
+            <label>Årstimetall
+              <select data-setting="annualHours">
+                <option value="1950">1950 · 37,5 t/uke</option>
+                <option value="1846">1846 · 35,5 t/uke</option>
+                <option value="1747">1747 · 33,6 t/uke</option>
+              </select>
+            </label>
+            <label>Kveldstillegg (%)
+              <input data-setting="eveningPercent" type="number" min="0" step="1" inputmode="decimal">
+            </label>
+            <label>Helgetillegg (%)
+              <input data-setting="weekendPercent" type="number" min="0" step="1" inputmode="decimal">
+            </label>
+            <label>Min. helgetillegg (kr/t)
+              <input data-setting="weekendMinimum" type="number" min="0" step="1" inputmode="decimal">
+            </label>
+            <label>Ubetalt pause (min)
+              <input data-setting="unpaidBreak" type="number" min="0" step="5" inputmode="numeric">
+            </label>
+            <label>Skattetrekk, anslag (%)
+              <input data-setting="taxPercent" type="number" min="0" max="100" step="1" inputmode="decimal">
+            </label>
+            <p class="settings-note">Standardverdiene er hentet fra notebooken din. Kontroller tillegg mot arbeidsavtalen og lønnsslippen din. Skattetrekket er bare et anslag.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="results" aria-labelledby="results-heading">
+        <div class="section-heading results-heading">
+          <div>
+            <p class="eyebrow">3 · RESULTAT</p>
+            <h2 id="results-heading">Lønnsanslag per måned</h2>
+          </div>
+          <span class="step-number">03</span>
+        </div>
+        <div id="monthly-results" class="monthly-results">
+          <div class="result-empty">Legg til vakter for å se lønnsanslaget.</div>
+        </div>
+        <p class="disclaimer">Dette er et estimat, ikke en lønnsslipp. Overtid må merkes manuelt, og utbetaling kan komme måneden etter vaktene er jobbet. Bilder behandles lokalt; bare vaktdatoer og tider lagres i nettleseren på denne enheten.</p>
+      </section>
+    </main>
+
+    <footer>
+      <span>Vaktlønn</span>
+      <span>Estimater for egen oversikt</span>
+    </footer>
+    <script>
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js"));
+      }
+    </script>
+  </body>
+</html>
